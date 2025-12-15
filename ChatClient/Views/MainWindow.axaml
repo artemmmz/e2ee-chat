@@ -1,0 +1,197 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ChatClient.ViewModels"
+        xmlns:local="clr-namespace:ChatClient.Models"
+        xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity"
+        xmlns:iac="clr-namespace:Avalonia.Xaml.Interactions.Custom"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        
+        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        x:Class="ChatClient.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="ChatClient">
+    
+    <Design.DataContext>
+        <vm:MainWindowViewModel/>
+    </Design.DataContext>
+    
+    <Window.Resources>
+        <vm:MessageColorConverter x:Key="MessageColorConverter"/>
+        <vm:MessageAlignmentConverter x:Key="MessageAlignmentConverter"/>
+    </Window.Resources>
+    
+    <Grid ColumnDefinitions="300,*">
+        
+        <Grid Grid.Column="0" Background="#F5F5F5">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Spacing="10" Margin="10" Orientation="Horizontal" HorizontalAlignment="Stretch">
+                <TextBlock Text="Сообщения" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding CurrentUser.Name, Mode=OneWay}" FontSize="14" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,0,0" />
+            </StackPanel>
+            
+            <ScrollViewer Grid.Row="1" Margin="0,10,0,0">
+                <ListBox ItemsSource="{Binding Contacts}"
+                         SelectedItem="{Binding SelectedContact, Mode=TwoWay}"
+                         Background="Transparent"
+                         BorderThickness="0">
+                    
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                        </Style>
+                        <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#E0E0E0"/>
+                        </Style>
+                        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="#F0F0F0"/>
+                        </Style>
+                    </ListBox.Styles>
+                    
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ContactViewModel">
+                            <Border Padding="10" 
+                                    Cursor="Hand"
+                                    Classes="ContactItem"
+                                    Background="Transparent">
+                                
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Ellipse Grid.Column="0" Width="50" Height="50">
+                                        <Ellipse.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#4CAF50" Offset="0"/>
+                                                <GradientStop Color="#8BC34A" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Ellipse.Fill>
+                                    </Ellipse>
+                                    
+                                    <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding LastMessage}" Foreground="Gray" 
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" 
+                                                HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding TimeString}" FontSize="12" Foreground="Gray"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </ScrollViewer>
+        </Grid>
+        
+        <Grid Grid.Column="1" Background="White">
+            <Grid x:Name="ChatPanel" IsVisible="{Binding SelectedContact, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                
+                <Border Grid.Row="0" Background="White" BorderThickness="0,0,0,1" 
+                        BorderBrush="#E0E0E0" Padding="15">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
+                            <Ellipse Width="40" Height="40">
+                                <Ellipse.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#4CAF50" Offset="0"/>
+                                        <GradientStop Color="#8BC34A" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding SelectedContact.Name}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding SelectedContact.TimeString}" FontSize="12" Foreground="Green"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                
+                <ScrollViewer Grid.Row="1" Padding="15">
+                    <ItemsControl ItemsSource="{Binding Messages}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MessageViewModel">
+                                <Grid>
+                                    <Grid.Styles>
+                                        <Style Selector="Grid">
+                                            <Setter Property="Margin" Value="0,0,0,10"/>
+                                        </Style>
+                                    </Grid.Styles>
+                                    
+                                    <Border Background="{Binding IsSentByMe, Converter={StaticResource MessageColorConverter}}"
+                                            CornerRadius="20" 
+                                            Padding="15" 
+                                            HorizontalAlignment="{Binding IsSentByMe, Converter={StaticResource MessageAlignmentConverter}}" 
+                                            MaxWidth="400"
+                                            Margin="0,5,0,5"
+                                            Effect="{DynamicResource ShadowEffect}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Content}" 
+                                                       TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Timestamp}" FontSize="11" Foreground="Gray" 
+                                                       HorizontalAlignment="Right" Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                
+                <Border Grid.Row="2" Background="White" BorderThickness="0,1,0,0" 
+                        BorderBrush="#E0E0E0" Padding="15">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <TextBox Grid.Column="1" 
+                                 Text="{Binding NewMessageText, Mode=TwoWay}"
+                                 Watermark="Введите сообщение..." 
+                                 BorderThickness="0" Background="#F5F5F5" 
+                                 Height="40" VerticalContentAlignment="Center"
+                                 Padding="15,0">
+                            <TextBox.Styles>
+                                <Style Selector="TextBox">
+                                    <Setter Property="BorderThickness" Value="0"/>
+                                    <Setter Property="CornerRadius" Value="20"/>
+                                </Style>
+                            </TextBox.Styles>
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding SendMessageCommand}"/>
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        
+                        <Button Grid.Column="2" Width="40" Height="40" Background="#4CAF50"
+                                BorderThickness="0" Cursor="Hand" Margin="10,0,0,0"
+                                HorizontalAlignment="Right"
+                                Command="{Binding SendMessageCommand}">
+                            <Button.Styles>
+                                <Style Selector="Button">
+                                    <Setter Property="CornerRadius" Value="20"/>
+                                </Style>
+                                <Style Selector="Button:pointerover">
+                                    <Setter Property="Background" Value="#45a049"/>
+                                </Style>
+                            </Button.Styles>
+                            <PathIcon Width="20" Height="20" Foreground="White">
+                                <PathIcon.Data>M2.01 21L23 12 2.01 3 2 10l15 2-15 2z</PathIcon.Data>
+                            </PathIcon>
+                        </Button>
+                    </Grid>
+                </Border>
+            </Grid>
+            
+            <TextBlock Grid.Row="0" Grid.RowSpan="1"
+                       IsVisible="{Binding SelectedContact, Converter={x:Static ObjectConverters.IsNull}}"
+                       Text="Выберите контакт, чтобы начать чат"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       FontSize="18" Foreground="Gray"/>
+        </Grid>
+    </Grid>
+</Window>
